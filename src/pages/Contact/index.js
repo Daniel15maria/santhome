@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import './contactForm.css';
 import AlumniDirectory from '../../components/AlumniDirectory';
+import MembershipFees from '../../components/MembershipFees';
 import { addAlumnusToDirectory } from '../../services/alumniDirectory';
 
 const currentYear = new Date().getFullYear();
@@ -192,6 +193,7 @@ export default function ContactPage() {
             </>
           )}
         </form>
+        <MembershipFees />
         <AlumniDirectory />
         {directoryError && <p className="form-error" role="alert">{directoryError}</p>}
       </div>
