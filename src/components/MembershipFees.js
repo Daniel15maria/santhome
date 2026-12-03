@@ -2,6 +2,7 @@ import { useState } from 'react';
 import membershipQr from '../assets/images/alumni-membership-qr.png';
 
 const upiId = 'sjmarsg@okhdfcbank';
+const gpayPaymentUrl = `gpay://upi/pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('Johnson Mar')}&cu=INR&tn=${encodeURIComponent('Santhome Alumni Association Membership')}`;
 
 export default function MembershipFees() {
   const [copied, setCopied] = useState(false);
@@ -48,6 +49,7 @@ export default function MembershipFees() {
               <div><span>UPI ID</span><strong>{upiId}</strong></div>
               <button type="button" onClick={copyUpiId}>{copied ? 'Copied' : 'Copy UPI ID'}</button>
             </div>
+            <a className="membership-pay-now" href={gpayPaymentUrl}>Pay now <span aria-hidden="true">↗</span></a>
           </div>
         </div>
       </div>
