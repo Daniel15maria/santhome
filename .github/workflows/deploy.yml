@@ -36,6 +36,7 @@ jobs:
           REACT_APP_EMAILJS_SERVICE_ID: ${{ vars.EMAILJS_SERVICE_ID }}
           REACT_APP_EMAILJS_TEMPLATE_ID: ${{ vars.EMAILJS_TEMPLATE_ID }}
           REACT_APP_EMAILJS_PUBLIC_KEY: ${{ vars.EMAILJS_PUBLIC_KEY }}
+          REACT_APP_REGISTRATION_SHEET_URL: ${{ vars.REGISTRATION_SHEET_URL }}
         run: npm run build
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v4

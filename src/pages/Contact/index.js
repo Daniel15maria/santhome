@@ -2,7 +2,8 @@ import { useState } from 'react';
 import './contactForm.css';
 import AlumniDirectory from '../../components/AlumniDirectory';
 import MembershipFees from '../../components/MembershipFees';
-import { addAlumnusToDirectory } from '../../services/alumniDirectory';
+import { saveRegistration } from '../../services/alumniDirectory';
+import letterheadImage from '../../assets/images/site/santhome-letterhead.png';
 
 const currentYear = new Date().getFullYear();
 const passingYears = Array.from({ length: currentYear - 1950 + 1 }, (_, index) => currentYear - index);
@@ -34,6 +35,28 @@ export default function ContactPage() {
     const areasOfInterest = form.getAll('areas_of_interest').map((value) => value.toString());
     const otherSupport = form.get('other_support')?.toString().trim() || '';
     const publicConsent = form.get('show_in_directory') === 'on';
+    const submittedAt = new Date().toLocaleString();
+    const registration = {
+      name,
+      batch_year: batchYear,
+      class_section: form.get('class_section')?.toString() || '',
+      date_of_birth: form.get('date_of_birth')?.toString() || '',
+      profession: form.get('profession')?.toString() || '',
+      organization: form.get('organization')?.toString() || '',
+      address: form.get('address')?.toString() || '',
+      city: form.get('city')?.toString() || '',
+      pin_code: form.get('pin_code')?.toString() || '',
+      state: form.get('state')?.toString() || '',
+      email,
+      mobile_primary: mobilePrimary,
+      mobile_secondary: form.get('mobile_secondary')?.toString() || '',
+      participation,
+      areas_of_interest: areasOfInterest.join(', ') || 'No areas selected',
+      other_support: otherSupport || '—',
+      declaration: 'Accepted',
+      show_in_directory: publicConsent ? 'Yes' : 'No',
+      submitted_at: submittedAt,
+    };
 
     try {
       const serviceId = process.env.REACT_APP_EMAILJS_SERVICE_ID || 'service_73fq63c';
@@ -52,27 +75,10 @@ export default function ContactPage() {
           user_id: publicKey,
           template_params: {
             to_email: 'shssaa.1821@gmail.com',
-            name,
-            batch_year: batchYear,
-            class_section: form.get('class_section') || '',
-            date_of_birth: form.get('date_of_birth') || '',
-            profession: form.get('profession') || '',
-            organization: form.get('organization') || '',
-            address: form.get('address') || '',
-            city: form.get('city') || '',
-            pin_code: form.get('pin_code') || '',
-            state: form.get('state') || '',
-            email,
+            ...registration,
             phone: mobilePrimary,
-            mobile_primary: mobilePrimary,
-            mobile_secondary: form.get('mobile_secondary') || '',
-            participation,
-            interest: areasOfInterest.join(', ') || 'No areas selected',
-            areas_of_interest: areasOfInterest.join(', ') || 'No areas selected',
-            other_support: otherSupport || '—',
-            declaration: 'Accepted',
-            show_in_directory: publicConsent ? 'Yes — may display my name and batch' : 'No',
-            submitted_at: new Date().toLocaleString(),
+            interest: registration.areas_of_interest,
+            spreadsheet_url: process.env.REACT_APP_REGISTRATION_SHEET_URL || 'https://docs.google.com/spreadsheets/d/1w09WghGddMGCGQp_aiFxa8nI3Vb8CXm_MfnybvP7mRo/edit',
           },
         }),
       });
@@ -81,13 +87,11 @@ export default function ContactPage() {
         const reason = await response.text();
         throw new Error(reason || 'Email delivery failed. Please try again.');
       }
-      if (publicConsent) {
-        try {
-          await addAlumnusToDirectory(name, batchYear);
-          window.dispatchEvent(new Event('santhome:alumni-updated'));
-        } catch (directoryRequestError) {
-          setDirectoryError(`Your email registration was sent, but we could not update the public list: ${directoryRequestError.message}`);
-        }
+      try {
+        await saveRegistration(registration);
+        if (publicConsent) window.dispatchEvent(new Event('santhome:alumni-updated'));
+      } catch (directoryRequestError) {
+        setDirectoryError(`Your email registration was sent, but we could not save the registration to the sheet: ${directoryRequestError.message}`);
       }
       setStatus('success');
     } catch (requestError) {
@@ -119,9 +123,12 @@ export default function ContactPage() {
         </div>
 
         <form className="register-form alumni-form" onSubmit={submitRegistration}>
+          <div className="alumni-form-letterhead">
+            <img src={letterheadImage} alt="Santhome Higher Secondary School letterhead with school address and contact details" />
+          </div>
           <div className="alumni-form-heading">
-            <div className="section-kicker">SANTHOME HIGHER SECONDARY SCHOOL</div>
-            <h2>Alumni registration</h2>
+            <div className="section-kicker">SANTHOME HIGHER SECONDARY SCHOOL ALUMNI ASSOCIATION</div>
+            <h2>Alumni Association Registration Form</h2>
             <p>Once a Santhomite, always a Santhomite. Fields marked <span aria-hidden="true">*</span> are required.</p>
           </div>
 

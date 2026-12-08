@@ -6,12 +6,14 @@
 .contact-details .contact-detail>a{overflow-wrap:anywhere;line-height:1.6}
 .contact-details .contact-detail>p{line-height:1.7}
 .alumni-form{min-width:0;padding:0;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(23,45,85,.07);overflow:hidden}
-.alumni-form-heading{padding:30px 34px 25px;background:linear-gradient(120deg,#172d55 0%,#213c6c 72%,#9b672e 170%);color:#fff}
-.alumni-form-heading .section-kicker{color:#e9c17e;font-size:9px;letter-spacing:.13em}
+.alumni-form-letterhead{padding:12px 18px 8px;border-bottom:1px solid #e8ecf2;background:#fff}
+.alumni-form-letterhead img{display:block;width:100%;height:auto;object-fit:contain}
+.alumni-form-heading{padding:24px 34px 23px;border-bottom:1px solid #e8ecf2;border-top:4px solid #b78638;background:#fff;color:var(--ink)}
+.alumni-form-heading .section-kicker{color:#566b8d;font-size:9px;letter-spacing:.13em}
 .alumni-form-heading h2{margin:12px 0 7px;font-family:var(--display);font-size:clamp(25px,3vw,34px);font-weight:800;letter-spacing:-.045em;line-height:1.15}
-.alumni-form-heading p{margin:0;color:rgba(255,255,255,.78);font-size:12px;line-height:1.6}
+.alumni-form-heading p{margin:0;color:#68768c;font-size:12px;line-height:1.6}
 .alumni-form-heading p span,.alumni-field i,.alumni-choice-group legend i,.alumni-declaration-check i{color:#b97727;font-style:normal;font-weight:800}
-.alumni-form-heading p span{color:#f2c66e}
+.alumni-form-heading p span{color:#b97727}
 .alumni-form-section{padding:25px 34px 28px;border-bottom:1px solid #e8ecf2}
 .alumni-form-section-title{display:flex;align-items:center;gap:11px;margin-bottom:19px}
 .alumni-form-section-title>span{display:grid;width:28px;height:28px;place-items:center;border-radius:50%;background:#f7f0e5;color:#a16a27;font:700 10px var(--mono)}

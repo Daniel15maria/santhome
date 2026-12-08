@@ -10,8 +10,11 @@ export async function fetchAlumniDirectory() {
   return result.data;
 }
 
-export async function addAlumnusToDirectory(name, batchYear) {
-  const payload = new URLSearchParams({ name, batchYear, publicConsent: 'yes' });
+export async function saveRegistration(registration) {
+  const payload = new URLSearchParams({
+    ...registration,
+    publicConsent: registration.show_in_directory === 'Yes' ? 'yes' : 'no',
+  });
   const response = await fetch(alumniDirectoryUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
@@ -23,8 +26,8 @@ export async function addAlumnusToDirectory(name, batchYear) {
     throw new Error(result?.message || 'The registration was emailed, but the alumni list could not be updated.');
   }
   const updatedAlumni = await fetchAlumniDirectory();
-  if (!updatedAlumni.some((person) => person.name === name && person.batchYear === batchYear)) {
-    throw new Error('The registration was emailed, but it has not appeared in the public list yet.');
+  if (registration.show_in_directory === 'Yes' && !updatedAlumni.some((person) => person.name === registration.name && person.batchYear === registration.batch_year)) {
+    throw new Error('The registration was saved, but it has not appeared in the public list yet.');
   }
   return updatedAlumni;
 }
