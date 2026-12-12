@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import './contactForm.css';
 import AlumniDirectory from '../../components/AlumniDirectory';
 import MembershipFees from '../../components/MembershipFees';
@@ -14,17 +14,47 @@ const interestOptions = [
   'Networking with alumni',
   'Other support',
 ];
+const emailJsServiceId = process.env.REACT_APP_EMAILJS_SERVICE_ID || 'service_73fq63c';
+const emailJsPublicKey = process.env.REACT_APP_EMAILJS_PUBLIC_KEY || 'MmntosZE5j1lwqQyd';
+const ownerTemplateId = process.env.REACT_APP_EMAILJS_TEMPLATE_ID || 'template_q83fs0d';
+const alumniTemplateId = process.env.REACT_APP_EMAILJS_CONFIRMATION_TEMPLATE_ID || 'template_4m5xypp';
+
+async function sendEmail(templateId, templateParams) {
+  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      service_id: emailJsServiceId,
+      template_id: templateId,
+      user_id: emailJsPublicKey,
+      template_params: templateParams,
+    }),
+  });
+  if (!response.ok) {
+    const reason = await response.text();
+    throw new Error(reason || 'Email delivery failed.');
+  }
+}
+
+function makeSubmissionId() {
+  return typeof crypto !== 'undefined' && crypto.randomUUID
+    ? crypto.randomUUID()
+    : `registration-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 export default function ContactPage() {
   const [status, setStatus] = useState('idle');
   const [error, setError] = useState('');
-  const [directoryError, setDirectoryError] = useState('');
+  const [memberId, setMemberId] = useState('');
+  const [emailWarning, setEmailWarning] = useState('');
+  const submissionIdRef = useRef('');
 
   async function submitRegistration(event) {
     event.preventDefault();
     setStatus('submitting');
     setError('');
-    setDirectoryError('');
+    setEmailWarning('');
+    if (!submissionIdRef.current) submissionIdRef.current = makeSubmissionId();
 
     const form = new FormData(event.currentTarget);
     const name = form.get('name')?.toString().trim() || '';
@@ -59,39 +89,39 @@ export default function ContactPage() {
     };
 
     try {
-      const serviceId = process.env.REACT_APP_EMAILJS_SERVICE_ID || 'service_73fq63c';
-      const templateId = process.env.REACT_APP_EMAILJS_TEMPLATE_ID || 'template_q83fs0d';
-      const publicKey = process.env.REACT_APP_EMAILJS_PUBLIC_KEY || 'MmntosZE5j1lwqQyd';
-      if (!serviceId || !templateId || !publicKey) {
+      if (!emailJsServiceId || !ownerTemplateId || !alumniTemplateId || !emailJsPublicKey) {
         throw new Error('Email delivery is not configured yet. Please contact us directly at shssaa.1821@gmail.com.');
       }
 
-      const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          service_id: serviceId,
-          template_id: templateId,
-          user_id: publicKey,
-          template_params: {
-            to_email: 'shssaa.1821@gmail.com',
-            ...registration,
-            phone: mobilePrimary,
-            interest: registration.areas_of_interest,
-            spreadsheet_url: process.env.REACT_APP_REGISTRATION_SHEET_URL || 'https://docs.google.com/spreadsheets/d/1w09WghGddMGCGQp_aiFxa8nI3Vb8CXm_MfnybvP7mRo/edit',
-          },
-        }),
-      });
+      const savedRegistration = await saveRegistration(registration, submissionIdRef.current);
+      submissionIdRef.current = '';
+      setMemberId(savedRegistration.memberId);
+      if (publicConsent) window.dispatchEvent(new Event('santhome:alumni-updated'));
 
-      if (!response.ok) {
-        const reason = await response.text();
-        throw new Error(reason || 'Email delivery failed. Please try again.');
-      }
-      try {
-        await saveRegistration(registration);
-        if (publicConsent) window.dispatchEvent(new Event('santhome:alumni-updated'));
-      } catch (directoryRequestError) {
-        setDirectoryError(`Your email registration was sent, but we could not save the registration to the sheet: ${directoryRequestError.message}`);
+      const emailParams = {
+        ...registration,
+        member_id: savedRegistration.memberId,
+        phone: mobilePrimary,
+        interest: registration.areas_of_interest,
+      };
+      const mailResults = await Promise.allSettled([
+        sendEmail(ownerTemplateId, {
+          ...emailParams,
+          to_email: 'shssaa.1821@gmail.com',
+          spreadsheet_url: process.env.REACT_APP_REGISTRATION_SHEET_URL || 'https://docs.google.com/spreadsheets/d/1w09WghGddMGCGQp_aiFxa8nI3Vb8CXm_MfnybvP7mRo/edit',
+        }),
+        sendEmail(alumniTemplateId, {
+          to_email: email,
+          email,
+          reply_to: 'shssaa.1821@gmail.com',
+          name,
+          batch_year: batchYear,
+          member_id: savedRegistration.memberId,
+        }),
+      ]);
+      const failedMailCount = mailResults.filter((result) => result.status === 'rejected').length;
+      if (failedMailCount) {
+        setEmailWarning(`${failedMailCount === 2 ? 'The notification and confirmation emails' : 'One email'} could not be sent. Your registration and member ID are saved; please contact the association if you need the email resent.`);
       }
       setStatus('success');
     } catch (requestError) {
@@ -133,7 +163,7 @@ export default function ContactPage() {
           </div>
 
           {status === 'success' ? (
-            <div className="form-success" role="status"><span>✳</span><h2 className="type-section">You’re home.</h2><p>Thank you for reconnecting. We’ll be in touch soon.</p></div>
+            <div className="form-success" role="status"><span>✳</span><h2 className="type-section">You’re home.</h2><p>Thank you for reconnecting. Your Santhome alumni ID is <strong>{memberId}</strong>.</p>{emailWarning && <p className="form-error" role="alert">{emailWarning}</p>}</div>
           ) : (
             <>
               <section className="alumni-form-section" aria-labelledby="personal-details-heading">
@@ -202,7 +232,6 @@ export default function ContactPage() {
         </form>
         <MembershipFees />
         <AlumniDirectory />
-        {directoryError && <p className="form-error" role="alert">{directoryError}</p>}
       </div>
     </main>
   );

@@ -10,9 +10,10 @@ export async function fetchAlumniDirectory() {
   return result.data;
 }
 
-export async function saveRegistration(registration) {
+export async function saveRegistration(registration, submissionId) {
   const payload = new URLSearchParams({
     ...registration,
+    submission_id: submissionId,
     publicConsent: registration.show_in_directory === 'Yes' ? 'yes' : 'no',
   });
   const response = await fetch(alumniDirectoryUrl, {
@@ -20,14 +21,17 @@ export async function saveRegistration(registration) {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
     body: payload.toString(),
   });
-  if (!response.ok) throw new Error('The registration was emailed, but the alumni list could not be updated.');
+  if (!response.ok) throw new Error('The registration could not be saved to the alumni spreadsheet.');
   const result = await response.json();
   if (result?.status !== 'success') {
-    throw new Error(result?.message || 'The registration was emailed, but the alumni list could not be updated.');
+    throw new Error(result?.message || 'The registration could not be saved to the alumni spreadsheet.');
   }
-  const updatedAlumni = await fetchAlumniDirectory();
-  if (registration.show_in_directory === 'Yes' && !updatedAlumni.some((person) => person.name === registration.name && person.batchYear === registration.batch_year)) {
-    throw new Error('The registration was saved, but it has not appeared in the public list yet.');
+  if (!result.memberId) throw new Error('The registration was saved, but no member ID was returned. Please contact the alumni association.');
+  let updatedAlumni = [];
+  try {
+    updatedAlumni = await fetchAlumniDirectory();
+  } catch (error) {
+    // The registration and its ID are already safely saved; directory refresh can retry independently.
   }
-  return updatedAlumni;
+  return { memberId: result.memberId, alumni: updatedAlumni };
 }
